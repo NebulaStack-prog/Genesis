@@ -1,0 +1,86 @@
+namespace genesis
+
+@derive(Copy)
+pub struct Disk {
+    x: f64, y: f64,
+    vx: f64, vy: f64,
+    radius: f64
+}
+
+@derive(Copy)
+pub struct Arena { width: f64, height: f64 }
+
+// Clamp penetration, reflecting only outward motion.
+priv fn walls(mut p: Disk, box: Arena) {
+    if p.x <= p.radius {
+        p.x = p.radius
+        if p.vx < 0.0 { p.vx = -p.vx }
+    }
+    if p.x >= box.width - p.radius {
+        p.x = box.width - p.radius
+        if p.vx > 0.0 { p.vx = -p.vx }
+    }
+    if p.y <= p.radius {
+        p.y = p.radius
+        if p.vy < 0.0 { p.vy = -p.vy }
+    }
+    if p.y >= box.height - p.radius {
+        p.y = box.height - p.radius
+        if p.vy > 0.0 { p.vy = -p.vy }
+    }
+}
+
+// Unit masses. Exchange the normal velocity components on approach.
+pub fn collide(mut a: Disk, mut b: Disk) {
+    let dx = b.x - a.x
+    let dy = b.y - a.y
+    let d2 = dx * dx + dy * dy
+    let reach = a.radius + b.radius
+    if d2 > reach * reach { return }
+    let distance = std.f64.sqrt(d2)
+    // Coincident centers have no unique normal. Use a stable axis.
+    let nx = if distance > 0.0 { dx / distance } else { 1.0 }
+    let ny = if distance > 0.0 { dy / distance } else { 0.0 }
+    let shift = (reach - distance) * 0.5
+    a.x -= shift * nx
+    a.y -= shift * ny
+    b.x += shift * nx
+    b.y += shift * ny
+    let closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny
+    if closing > 0.0 {
+        a.vx -= closing * nx
+        a.vy -= closing * ny
+        b.vx += closing * nx
+        b.vy += closing * ny
+    }
+}
+
+pub fn step(mut bodies: Vec<Disk>, box: Arena, dt: f64) {
+    let n = bodies.len()
+    for i in 0..n {
+        let p = bodies[i]
+        p.x += dt * p.vx
+        p.y += dt * p.vy
+        walls(mut p, box)
+        bodies[i] = p
+    }
+    for i in 0..n {
+        let a = bodies[i]
+        for j in (i + 1)..n {
+            let b = bodies[j]
+            collide(mut a, mut b)
+            bodies[j] = b
+        }
+        walls(mut a, box)
+        bodies[i] = a
+    }
+}
+
+// Split a frame into smaller time steps for fast bodies.
+pub fn advance(mut bodies: Vec<Disk>, arena: Arena, seconds: f64, slices: u64) {
+    assert slices > 0
+    let dt = seconds / slices.to_f64()
+    for _ in 0..slices {
+        step(mut bodies, arena, dt)
+    }
+}

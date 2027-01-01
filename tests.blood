@@ -1,0 +1,85 @@
+namespace genesis
+
+priv fn disk(x: f64, vx: f64) -> Disk {
+    Disk { x: x, y: 5.0, vx: vx, vy: 0.0, radius: 1.0 }
+}
+
+priv fn close(a: f64, b: f64) -> bool {
+    let diff = a - b
+    diff * diff < 0.000000000001
+}
+
+test "free flight and empty world" {
+    let arena = Arena { width: 20.0, height: 10.0 }
+    let empty: Vec<Disk> = []
+    step(mut empty, arena, 0.5)
+    let bodies: Vec<Disk> = [disk(4.0, 3.0)]
+    step(mut bodies, arena, 0.5)
+    assert bodies[0].x == 5.5
+}
+
+test "corner reflects both axes" {
+    let p = disk(2.0, -2.0)
+    p.vy = 8.0
+    let bodies: Vec<Disk> = [p]
+    step(mut bodies, Arena { width: 20.0, height: 10.0 }, 0.5)
+    assert bodies[0].vx == 2.0
+    assert bodies[0].vy == -8.0
+}
+
+test "head on contact preserves tangential speed" {
+    let a = disk(3.0, 2.0)
+    let b = disk(5.0, -1.0)
+    a.vy = 3.0
+    collide(mut a, mut b)
+    assert a.vx == -1.0
+    assert b.vx == 2.0
+    assert a.vy == 3.0
+}
+
+test "separating overlap receives no impulse" {
+    let a = disk(3.0, -1.0)
+    let b = disk(4.0, 1.0)
+    collide(mut a, mut b)
+    assert b.x - a.x == 2.0
+    assert a.vx == -1.0
+}
+
+test "coincident centers separate deterministically" {
+    let a = disk(5.0, 0.0)
+    let b = a
+    collide(mut a, mut b)
+    assert a.x == 4.0
+    assert b.x == 6.0
+}
+
+test "oblique impact conserves momentum and energy" {
+    let a = disk(3.0, 5.0)
+    let b = disk(4.0, 0.0)
+    b.y = 6.0
+    collide(mut a, mut b)
+    assert close(a.vx + b.vx, 5.0)
+    assert close(a.vy + b.vy, 0.0)
+    assert close(b.vy, 2.5)
+    assert close(a.vx*a.vx + a.vy*a.vy + b.vx*b.vx + b.vy*b.vy, 25.0)
+}
+
+test "substeps catch fast crossing" {
+    let bodies: Vec<Disk> = [disk(4.0, 8.0), disk(16.0, -8.0)]
+    advance(mut bodies, Arena { width: 20.0, height: 10.0 }, 1.0, 16)
+    assert bodies[0].vx == -8.0
+    assert bodies[1].vx == 8.0
+}
+
+test "demo stays bounded for ten seconds" {
+    let bodies = scene()
+    let arena = Arena { width: 100.0, height: 60.0 }
+    for _ in 0..1200 {
+        step(mut bodies, arena, 1.0 / 120.0)
+        for i in 0..bodies.len() {
+            let p = bodies[i]
+            assert p.x >= p.radius && p.x <= arena.width - p.radius
+            assert p.y >= p.radius && p.y <= arena.height - p.radius
+        }
+    }
+}

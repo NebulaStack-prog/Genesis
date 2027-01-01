@@ -1,0 +1,23 @@
+namespace genesis
+
+pub fn scene() -> Vec<Disk> {
+    [
+        Disk { x: 20.0, y: 30.0, vx: 12.0, vy: 0.0, radius: 3.0 },
+        Disk { x: 80.0, y: 30.0, vx: -12.0, vy: 0.0, radius: 3.0 },
+        Disk { x: 15.0, y: 10.0, vx: 7.0, vy: 14.0, radius: 2.0 }
+    ]
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let bodies = scene()
+    let arena = Arena { width: 100.0, height: 60.0 }
+    std.sys.Stdio.write_out("tick,id,x,y,vx,vy\n")?
+    for frame in 0..=20 {
+        let tick = frame * 60
+        if frame > 0 { advance(mut bodies, arena, 0.5, 60) }
+        for i in 0..bodies.len() {
+            let p = bodies[i]
+            std.sys.Stdio.write_out("$tick,$i,${p.x},${p.y},${p.vx},${p.vy}\n")?
+        }
+    }
+}
