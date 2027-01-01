@@ -1,9 +1,22 @@
 # Genesis
-Project R2. «Genesis» – Phase III, NESTIMS.
 
-**Orbit · v0.1.0** — a deterministic 2D physics simulation written in [Blood](https://github.com/anomalyco/blood). This first milestone runs headlessly. Neuron and Evolution are planned.
+> Orbit · Follow three disks through a deterministic collision experiment.
 
-## Run
+| Project Information | Details |
+|---|---|
+| Project ID | R2 |
+| Direction | [Infotech](https://github.com/NebulaStack-prog/NebulaStack-Infotech) |
+| Development Phase | Phase III |
+| Version | 0.1.0 · Orbit |
+| Platform | Linux x86-64 |
+| Language | [Blood](https://github.com/anomalyco/blood) 0.0.30 |
+| Status | Prototype |
+
+## 📖 Overview
+
+Genesis starts with a small simulation engine. Orbit runs without a graphical interface and exports the trajectory of each disk as CSV. Neuron and Evolution are planned.
+
+## 💾 Installation and launch
 
 Tested on Linux x86-64 with Blood 0.0.30 and Clang 19. Blood is pre-alpha, so use the tested compiler version. No third-party packages are required.
 
@@ -16,7 +29,7 @@ blood run > trajectory.csv
 
 For a standalone executable, run `blood build` then `./genesis` on Linux.
 
-## First experiment
+## 🧪 First experiment
 
 Three disks move inside a 100 × 60 arena for 10 simulated seconds. The solver advances at 120 Hz and samples every half second. The CSV contains 21 snapshots × 3 disks, plus a header.
 
@@ -29,7 +42,7 @@ Three disks move inside a 100 × 60 arena for 10 simulated seconds. The solver a
 
 Compare ticks 240 and 300. Disks 0 and 1 approach each other, exchange horizontal velocities and move apart. Try changing the third disk's initial velocity in [main.blood](main.blood) and compare the trajectories.
 
-## Orbit
+## 🛠 Orbit engine
 
 [orbit.blood](orbit.blood) contains the solver. [tests.blood](tests.blood) exercises collisions, conservation laws, substeps and bounds.
 
